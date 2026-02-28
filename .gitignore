@@ -1,0 +1,11 @@
+# Node
+node_modules/
+npm-debug.log
+
+# Docker
+.docker/
+
+# Mac/Windows system files
+.DS_Store
+Thumbs.db
+

@@ -1,0 +1,43 @@
+services:
+  auth-service:
+    build: ./warkop-auth
+    container_name: warkop-auth
+    ports: 
+      - "5001:5001"
+    volumes:
+      - ./warkop-auth/data:/app/data
+
+  menu-service:
+    build: ./warkop-menu
+    container_name: warkop-menu
+    ports: 
+      - "5002:5002"
+    volumes:
+      - ./warkop-menu/data:/app/data
+      - ./uploads:/app/uploads  
+
+  order-service:
+    build: ./warkop-order
+    container_name: warkop-order
+    ports: 
+      - "5003:5003"
+    volumes:
+      - ./warkop-order/data:/app/data
+
+  gateway-service:
+    build: ./warkop-gateway
+    container_name: warkop-gateway
+    ports: 
+      - "9000:9000"
+    links:
+      - auth-service
+      - menu-service
+      - order-service
+
+  frontend-service:
+    build: ./warkop-frontend
+    container_name: warkop-frontend
+    ports: 
+      - "5000:5000"
+    volumes:
+      - ./uploads:/app/public/uploads 

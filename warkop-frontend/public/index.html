@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warkop Maju Jaya V5</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        /* --- CORE VARIABLES --- */
+        :root {
+            --primary: #D35400;
+            --primary-dark: #A04000;
+            --secondary: #2C3E50;
+            --bg-body: #F4F6F8;
+            --text-main: #2C3E50;
+            --text-light: #7F8C8D;
+            --shadow: 0 4px 20px rgba(0,0,0,0.05);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; outline: none; scroll-behavior: smooth; }
+        
+        body { 
+            background-color: var(--bg-body); 
+            color: var(--text-main); 
+            font-size: 14px; 
+            overflow-x: hidden; 
+            min-height: 100vh;
+        }
+        
+        /* SCROLLBAR */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+        .hidden { display: none !important; }
+
+        /* --- LAYOUT UTILS --- */
+        #customer-view { display: flex; flex-direction: column; min-height: 100vh; width: 100%; }
+        #cust-tab-menu, #cust-tab-history { flex: 1; display: flex; flex-direction: column; }
+        
+        /* --- BUTTONS --- */
+        .btn { padding: 10px 20px; border-radius: 8px; border: none; cursor: pointer; font-weight: 500; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; justify-content: center; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); transform: translateY(-2px); }
+        .btn-outline { background: transparent; border: 1px solid #ddd; color: var(--text-main); }
+        .btn-outline:hover { border-color: var(--primary); color: var(--primary); }
+        .btn-icon { padding: 8px; border-radius: 50%; width: 35px; height: 35px; display: flex; justify-content: center; align-items: center; }
+
+        input, select { width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 8px; margin-bottom: 15px; background: #fff; transition: 0.3s; }
+        input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(211, 84, 0, 0.1); }
+
+        /* --- TOAST --- */
+        #toast-container { position: fixed; top: 90px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .toast { min-width: 300px; padding: 16px 20px; background: white; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); border-left: 5px solid var(--primary); display: flex; align-items: center; gap: 15px; animation: slideIn 0.3s ease-out; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+        /* --- HEADER --- */
+        #customer-header { 
+            position: fixed; top: 0; left: 0; width: 100%; z-index: 1000; 
+            padding: 15px 5%; display: flex; justify-content: space-between; align-items: center;
+            transition: all 0.3s ease; background: transparent; color: white;
+            box-sizing: border-box; 
+        }
+        
+        #customer-header.scrolled, #customer-header.force-solid {
+            background: #ffffff; 
+            color: var(--text-main);
+            padding: 10px 5%;
+            height: 70px; 
+            box-shadow: none; 
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+        }
+
+        .brand-logo { font-size: 1.5rem; font-weight: 700; display: flex; align-items: center; gap: 10px; }
+        .brand-logo i { color: var(--primary); }
+        .nav-links { display: flex; gap: 25px; align-items: center; }
+        .nav-link { cursor: pointer; font-weight: 500; position: relative; transition: 0.2s; }
+        .nav-link:hover { color: var(--primary); }
+        .nav-link.active { color: var(--primary); font-weight: 700; }
+
+        /* --- HERO & PARALLAX EFFECT --- */
+        /* Container Pembungkus agar Hero tetap di tempat (Sticky) */
+        .hero-container {
+            position: sticky;
+            top: 0;
+            height: 400px;
+            z-index: -1; /* Agar konten menu bisa naik ke atasnya */
+            overflow: hidden;
+        }
+
+        .hero { 
+            background: linear-gradient(rgba(0,0,0,0.5), rgba(0,0,0,0.7)), url('https://images.unsplash.com/photo-1497935586351-b67a49e012bf?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80');
+            background-size: cover; background-position: center;
+            height: 100%; width: 100%;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            text-align: center; color: white;
+        }
+        .hero h2 { font-size: 3rem; margin-bottom: 10px; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+        .hero p { font-size: 1.1rem; opacity: 0.9; }
+
+        /* --- MENU CONTENT CONTAINER --- */
+        /* Ini bagian putih yang akan naik menutupi hero saat discroll */
+        .menu-content-wrapper {
+            background: var(--bg-body);
+            border-top-left-radius: 30px;
+            border-top-right-radius: 30px;
+            margin-top: -40px; /* Overlap sedikit ke hero */
+            padding: 30px 0;
+            min-height: 100vh;
+            z-index: 10;
+            position: relative;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.1);
+        }
+
+        /* --- CATEGORY BAR --- */
+        .cat-bar-sticky {
+            position: sticky;
+            top: 70px; 
+            z-index: 990;
+            background: #ffffff; 
+            padding: 15px 5%;
+            display: flex; gap: 10px; overflow-x: auto;
+            
+            margin-top: 0; 
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+        .cat-chip { 
+            padding: 8px 20px; background: white; border: 1px solid #ddd;
+            border-radius: 50px; cursor: pointer; transition: 0.2s; font-size: 0.9rem; white-space: nowrap;
+        }
+        .cat-chip.active { background: var(--primary); color: white; border-color: var(--primary); transform: scale(1.05); box-shadow: 0 4px 10px rgba(211, 84, 0, 0.3); }
+
+        /* --- MENU SECTIONS --- */
+        .section-title { padding: 20px 5% 10px; font-size: 1.5rem; font-weight: 700; color: var(--text-main); margin-top: 20px; display: flex; align-items: center; gap: 10px; }
+        .section-title::before { content: ''; width: 5px; height: 25px; background: var(--primary); display: block; border-radius: 10px; }
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 20px; padding: 0 5%; margin-bottom: 20px; }
+        
+        .menu-card { background: white; border-radius: 15px; overflow: hidden; box-shadow: var(--shadow); transition: 0.3s; cursor: pointer; }
+        .menu-card:hover { transform: translateY(-5px); box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .menu-img { width: 100%; height: 160px; object-fit: cover; }
+        .menu-info { padding: 15px; }
+        .menu-name { font-weight: 600; font-size: 1rem; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .menu-price { color: var(--primary); font-weight: 700; }
+        .sold-out-overlay { position: absolute; inset: 0; background: rgba(255,255,255,0.8); display: flex; justify-content: center; align-items: center; font-weight: 800; font-size: 1.5rem; color: #333; transform: rotate(-15deg); }
+
+        /* --- FOOTER --- */
+        footer { margin-top: auto; background: var(--secondary); color: white; padding: 40px 5%; text-align: center; position: relative; z-index: 20; }
+        .footer-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 30px; text-align: left; margin-bottom: 30px; }
+        .footer-col h4 { color: var(--primary); margin-bottom: 15px; }
+        .footer-col p, .footer-col a { color: #bdc3c7; font-size: 0.9rem; margin-bottom: 8px; display: block; text-decoration: none; }
+        .footer-col a:hover { color: white; }
+
+        /* --- MODALS --- */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(5px); }
+        .modal-box { background: white; padding: 30px; border-radius: 20px; width: 450px; max-width: 90%; box-shadow: 0 25px 50px rgba(0,0,0,0.3); animation: popUp 0.3s; position: relative; }
+        @keyframes popUp { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+        /* --- PAYMENT SIMULATION --- */
+        .pay-option { border: 2px solid #eee; padding: 15px; border-radius: 12px; margin-bottom: 10px; cursor: pointer; display: flex; align-items: center; gap: 15px; transition: 0.2s; }
+        .pay-option:hover { border-color: var(--primary); background: #fff5eb; }
+        .pay-option i { font-size: 1.5rem; color: var(--secondary); }
+        .qr-placeholder { width: 200px; height: 200px; background: url('https://upload.wikimedia.org/wikipedia/commons/d/d0/QR_code_for_mobile_English_Wikipedia.svg') center/cover; margin: 20px auto; }
+
+        /* --- ADMIN & FLOATING --- */
+        #admin-view { display: flex; height: 100vh; overflow: hidden; }
+        .sidebar { width: 260px; background: var(--secondary); color: white; padding: 25px; display: flex; flex-direction: column; }
+        .side-link { padding: 12px; margin-bottom: 10px; cursor: pointer; color: #bdc3c7; border-radius: 8px; }
+        .side-link.active, .side-link:hover { background: rgba(255,255,255,0.1); color: white; }
+        .admin-content { flex: 1; background: var(--bg-body); padding: 30px; overflow-y: auto; }
+        .admin-table { width: 100%; background: white; border-collapse: collapse; border-radius: 8px; overflow: hidden; }
+        .admin-table th, .admin-table td { padding: 15px; border-bottom: 1px solid #eee; text-align: left; }
+
+        .fab-cart { position: fixed; bottom: 30px; right: 30px; background: var(--primary); color: white; padding: 15px 25px; border-radius: 50px; font-weight: 600; box-shadow: 0 10px 30px rgba(211, 84, 0, 0.4); cursor: pointer; display: flex; align-items: center; gap: 10px; z-index: 1500; transition: 0.3s; }
+        .fab-cart:hover { transform: scale(1.05); }
+    </style>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+
+    <div id="customer-view" class="hidden">
+        <header id="customer-header">
+            <div class="brand-logo"><i class="fas fa-mug-hot"></i> Warkop Maju Jaya</div>
+            <div class="nav-links">
+                <div class="nav-link active" onclick="switchCustomerTab('menu')">Menu</div>
+                <div class="nav-link" onclick="handleHistoryClick()">Riwayat</div>
+                <div class="nav-link" onclick="openReservationModal()">Reservasi</div>
+                <div id="auth-btn-area"></div>
+            </div>
+        </header>
+
+        <div id="cust-tab-menu">
+            <div class="hero-container">
+                <div class="hero">
+                    <h2>Nikmati Kopi Terbaik</h2>
+                    <p>Dari biji pilihan, diseduh dengan hati untuk Anda.</p>
+                </div>
+            </div>
+
+            <div class="menu-content-wrapper">
+                <div class="cat-bar-sticky" id="category-list">
+                    </div>
+
+                <div id="menu-sections-container">
+                    </div>
+            </div>
+        </div>
+
+        <div id="cust-tab-history" class="hidden" style="padding: 100px 5% 40px;">
+            <h2 style="margin-bottom: 20px; border-bottom: 2px solid var(--primary); display: inline-block; padding-bottom: 5px;">Riwayat Pesanan</h2>
+            <div id="customer-history-list"></div>
+        </div>
+
+        <footer>
+            <div class="footer-grid">
+                <div class="footer-col">
+                    <h4>Warkop Maju Jaya</h4>
+                    <p>Tempat nongkrong asik dengan fasilitas lengkap dan rasa bintang lima harga kaki lima.</p>
+                </div>
+                <div class="footer-col">
+                    <h4>Layanan</h4>
+                    <a href="#">Dine In</a>
+                    <a href="#">Take Away</a>
+                    <a href="#">Delivery</a>
+                </div>
+                <div class="footer-col">
+                    <h4>Kontak</h4>
+                    <p><i class="fas fa-map-marker-alt"></i> Jl. Telekomunikasi No. 1</p>
+                    <p><i class="fas fa-phone"></i> 0812-3456-7890</p>
+                </div>
+            </div>
+            <div style="border-top:1px solid rgba(255,255,255,0.1); padding-top:20px;">
+                &copy; 2026 Warkop Maju Jaya.
+            </div>
+        </footer>
+
+        <div id="fab-cart" class="fab-cart hidden" onclick="openCartModal()">
+            <i class="fas fa-shopping-basket"></i> <span id="cart-count">0</span> | Rp <span id="cart-total">0</span>
+        </div>
+    </div>
+
+    <div id="admin-view" class="hidden">
+        <nav class="sidebar">
+            <h2 style="color:var(--primary); margin-bottom:30px;"><i class="fas fa-mug-hot"></i> Admin Panel</h2>
+            <div class="side-link active" onclick="switchAdminTab('orders', this)">Pesanan Masuk</div>
+            <div class="side-link" onclick="switchAdminTab('menu', this)">Kelola Menu</div>
+            <div style="margin-top: auto;">
+                <div class="side-link" onclick="logout()" style="color: #E74C3C;">🚪 Logout</div>
+            </div>
+        </nav>
+        <main class="admin-content">
+            <div id="adm-tab-orders">
+                <h2 style="margin-bottom: 20px;">Pesanan Masuk</h2>
+                <div id="admin-orders-list" style="display: grid; gap: 15px; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));"></div>
+            </div>
+            <div id="adm-tab-menu" class="hidden">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 20px;">
+                    <h2>Daftar Menu</h2>
+                    <button class="btn btn-primary" onclick="openMenuModal()">+ Tambah Menu</button>
+                </div>
+                <table class="admin-table">
+                    <thead><tr><th>Gbr</th><th>Nama</th><th>Harga</th><th>Kat</th><th>Stok</th><th>Aksi</th></tr></thead>
+                    <tbody id="admin-menu-table"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
+    <div id="auth-modal" class="modal-overlay">
+        <div class="modal-box" style="text-align: center;">
+            <h2 id="auth-title" style="color: var(--primary); margin-bottom: 10px;">Login Diperlukan</h2>
+            <p style="color:#777; margin-bottom:20px;">Silakan login untuk melanjutkan.</p>
+            <input id="auth-user" placeholder="Username" />
+            <input id="auth-pass" type="password" placeholder="Password" />
+            <button class="btn btn-primary" style="width: 100%;" onclick="handleAuth()">Masuk</button>
+            <div style="margin-top: 15px; font-size: 0.9rem;">
+                <span id="auth-toggle-text">Belum punya akun?</span>
+                <a href="#" onclick="toggleAuthMode()" style="color: var(--primary); font-weight: 600;">Daftar</a>
+            </div>
+            <button class="btn btn-outline" style="width: 100%; margin-top: 10px;" onclick="closeModal('auth-modal')">Batal</button>
+        </div>
+    </div>
+
+    <div id="product-modal" class="modal-overlay">
+        <div class="modal-box">
+            <div style="display: flex; gap: 20px;">
+                <img id="pm-img" src="" style="width: 100px; height: 100px; object-fit: cover; border-radius: 12px;">
+                <div style="flex: 1;">
+                    <h3 id="pm-name">Nama</h3>
+                    <h4 id="pm-price" style="color: var(--primary);">Rp 0</h4>
+                    <p id="pm-desc" style="font-size: 0.8rem; color: #888; margin-top: 5px;">Kategori: -</p>
+                </div>
+            </div>
+            <hr style="margin: 15px 0; border: 0; border-top: 1px solid #eee;">
+            <label>Catatan Khusus</label>
+            <input id="pm-notes" placeholder="Contoh: Less Sugar...">
+            <div style="display: flex; align-items: center; gap: 15px; margin-bottom: 20px;">
+                <button class="btn btn-outline btn-icon" onclick="updateQty(-1)">-</button>
+                <span id="pm-qty" style="font-weight: 600; font-size: 1.2rem;">1</span>
+                <button class="btn btn-outline btn-icon" onclick="updateQty(1)">+</button>
+            </div>
+            <button class="btn btn-primary" style="width: 100%;" onclick="addToCartConfirm()">+ Keranjang</button>
+            <button class="btn btn-outline" style="width: 100%; margin-top: 10px;" onclick="closeModal('product-modal')">Tutup</button>
+        </div>
+    </div>
+
+    <div id="cart-modal" class="modal-overlay">
+        <div class="modal-box">
+            <h3>Keranjang Saya</h3>
+            <div id="cart-items" style="max-height: 250px; overflow-y: auto; margin: 15px 0;"></div>
+            <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom:15px;">
+                <div style="display: flex; justify-content: space-between; font-weight: 700;">
+                    <span>Total</span> <span style="color: var(--primary);">Rp <span id="cm-total">0</span></span>
+                </div>
+            </div>
+            <input id="checkout-table" placeholder="Nomor Meja (Wajib)" />
+            <button class="btn btn-primary" style="width: 100%;" onclick="openPaymentModal()">Lanjut Pembayaran</button>
+            <button class="btn btn-outline" style="width: 100%; margin-top: 10px;" onclick="closeModal('cart-modal')">Tutup</button>
+        </div>
+    </div>
+
+    <div id="reservation-modal" class="modal-overlay">
+        <div class="modal-box">
+            <h3 style="margin-bottom: 15px;">Reservasi Meja</h3>
+            <p style="color:#666; font-size:0.9rem; margin-bottom:20px;">
+                Isi form di bawah, kami akan mengarahkan Anda ke WhatsApp admin untuk konfirmasi.
+            </p>
+            
+            <form onsubmit="submitReservation(event)">
+                <label style="font-size:0.8rem; font-weight:600;">Nama Pemesan</label>
+                <input id="res-name" placeholder="Nama Anda" required>
+                
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:10px;">
+                    <div>
+                        <label style="font-size:0.8rem; font-weight:600;">Tanggal</label>
+                        <input id="res-date" type="date" required>
+                    </div>
+                    <div>
+                        <label style="font-size:0.8rem; font-weight:600;">Jam</label>
+                        <input id="res-time" type="time" required>
+                    </div>
+                </div>
+
+                <label style="font-size:0.8rem; font-weight:600;">Jumlah Orang</label>
+                <input id="res-pax" type="number" min="1" placeholder="Contoh: 4" required>
+
+                <label style="font-size:0.8rem; font-weight:600;">Catatan Tambahan (Opsional)</label>
+                <input id="res-notes" placeholder="Contoh: Butuh colokan, area smoking...">
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; background: #25D366; border:none;">
+                    <i class="fab fa-whatsapp"></i> Kirim ke WhatsApp
+                </button>
+                <button type="button" class="btn btn-outline" style="width: 100%; margin-top: 10px;" onclick="closeModal('reservation-modal')">Batal</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="payment-modal" class="modal-overlay">
+        <div class="modal-box">
+            <h3 style="margin-bottom: 20px;">Pilih Metode Pembayaran</h3>
+            
+            <div id="pay-select-step">
+                <div class="pay-option" onclick="selectPayment('QRIS')">
+                    <i class="fas fa-qrcode"></i>
+                    <div>
+                        <b>QRIS</b><br><small>Scan dengan GoPay, OVO, Dana</small>
+                    </div>
+                </div>
+                <div class="pay-option" onclick="selectPayment('KASIR')">
+                    <i class="fas fa-cash-register"></i>
+                    <div>
+                        <b>Bayar di Kasir</b><br><small>Tunai / Debit di meja kasir</small>
+                    </div>
+                </div>
+                <button class="btn btn-outline" style="width: 100%; margin-top: 10px;" onclick="closeModal('payment-modal')">Kembali</button>
+            </div>
+
+            <div id="pay-qris-step" class="hidden" style="text-align: center;">
+                <h4>Scan QR Code</h4>
+                <div class="qr-placeholder"></div>
+                <p>Menunggu pembayaran...</p>
+                <div style="margin-top: 20px;">
+                    <i class="fas fa-spinner fa-spin" style="color:var(--primary); font-size: 2rem;"></i>
+                </div>
+                <button class="btn btn-outline" style="width: 100%; margin-top: 20px;" onclick="cancelPayment()">Batal</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="menu-modal" class="modal-overlay">
+        <div class="modal-box">
+            <h3>Form Menu</h3>
+            <form onsubmit="submitMenu(event)">
+                <input type="hidden" id="mm-id">
+                <input type="file" id="mm-file" accept="image/*">
+                <input id="mm-name" placeholder="Nama Menu" required>
+                <input id="mm-price" type="number" placeholder="Harga" required>
+                <select id="mm-cat">
+                    <option value="Kopi">Kopi</option>
+                    <option value="Non-Kopi">Non-Kopi</option>
+                    <option value="Makanan">Makanan</option>
+                    <option value="Snack">Snack</option>
+                    <option value="Paket Hemat">Paket Hemat</option>
+                </select>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Simpan</button>
+                <button type="button" class="btn btn-outline" style="width: 100%; margin-top: 10px;" onclick="closeModal('menu-modal')">Batal</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API = 'http://localhost:9000/api';
+        let currentUser = null;
+        let menus = [];
+        let cart = [];
+        let isRegister = false;
+        let selectedItem = null;
+        let tempQty = 1;
+        let refreshInterval = null;
+        const categories = ['Rekomendasi', 'Kopi', 'Non-Kopi', 'Makanan', 'Snack', 'Paket Hemat'];
+
+        // --- SCROLL EFFECT ---
+        window.addEventListener('scroll', () => {
+            const header = document.getElementById('customer-header');
+            const scrollY = window.scrollY;
+            
+            // Header opacity logic
+            if(scrollY > 50) header.classList.add('scrolled');
+            else header.classList.remove('scrolled');
+
+            // Scroll Spy Logic (Active Chip Update)
+            updateActiveCategoryOnScroll();
+        });
+
+        // --- TOAST ---
+        function toast(msg, type='success') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'toast';
+            el.style.borderLeftColor = type === 'success' ? 'var(--success)' : 'var(--danger)';
+            el.innerHTML = `<span>${msg}</span>`;
+            container.appendChild(el);
+            setTimeout(() => el.remove(), 3000);
+        }
+
+        // --- INIT ---
+        window.onload = () => {
+            const sess = localStorage.getItem('warkop_user');
+            if (sess) currentUser = JSON.parse(sess);
+            
+            if (currentUser && currentUser.role === 'admin') {
+                showView('admin');
+                loadAdminData();
+                refreshInterval = setInterval(loadAdminData, 5000);
+            } else {
+                showView('customer'); 
+                loadCustomerData();
+                updateAuthButton();
+            }
+        };
+
+        function showView(view) {
+            document.getElementById('customer-view').classList.add('hidden');
+            document.getElementById('admin-view').classList.add('hidden');
+            document.getElementById(`${view}-view`).classList.remove('hidden');
+        }
+
+        function updateAuthButton() {
+            const area = document.getElementById('auth-btn-area');
+            if(currentUser) {
+                area.innerHTML = `
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span style="font-weight:600;">Hi, ${currentUser.username}</span>
+                        <button class="btn btn-danger" style="padding: 5px 15px; font-size: 0.8rem;" onclick="logout()">Logout</button>
+                    </div>
+                `;
+            } else {
+                area.innerHTML = `<button class="btn btn-primary" onclick="openAuthModal()">Login / Daftar</button>`;
+            }
+        }
+
+        // --- AUTH ---
+        function openAuthModal() { document.getElementById('auth-modal').style.display = 'flex'; }
+        function toggleAuthMode() {
+            isRegister = !isRegister;
+            document.getElementById('auth-title').innerText = isRegister ? "Daftar Akun Baru" : "Login Diperlukan";
+            document.getElementById('auth-toggle-text').innerText = isRegister ? "Sudah punya akun?" : "Belum punya akun?";
+        }
+        async function handleAuth() {
+            const u = document.getElementById('auth-user').value;
+            const p = document.getElementById('auth-pass').value;
+            const endpoint = isRegister ? '/auth/register' : '/auth/login';
+            try {
+                const res = await fetch(API + endpoint, {
+                    method: 'POST', headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({username: u, password: p})
+                });
+                const data = await res.json();
+                if (data.success) {
+                    if (isRegister) { toast("Daftar berhasil, silakan login"); toggleAuthMode(); }
+                    else {
+                        localStorage.setItem('warkop_user', JSON.stringify(data));
+                        currentUser = data; closeModal('auth-modal'); updateAuthButton();
+                        toast(`Selamat datang ${u}`);
+                        if(currentUser.role === 'admin') location.reload();
+                    }
+                } else toast(data.message || "Gagal", 'error');
+            } catch(e) { toast("Error Server", 'error'); }
+        }
+        function logout() { localStorage.removeItem('warkop_user'); location.reload(); }
+
+        // --- CUSTOMER NAVIGATION ---
+        function switchCustomerTab(tab) {
+            document.getElementById('cust-tab-menu').classList.add('hidden');
+            document.getElementById('cust-tab-history').classList.add('hidden');
+            document.getElementById(`cust-tab-${tab}`).classList.remove('hidden');
+            
+            // Header Fix: Force solid header on history tab
+            const header = document.getElementById('customer-header');
+            if(tab === 'history') {
+                header.classList.add('force-solid');
+                // Pindah scroll ke atas agar terlihat rapi
+                window.scrollTo(0,0);
+            } else {
+                header.classList.remove('force-solid');
+            }
+        }
+
+        function handleHistoryClick() {
+            if(!currentUser) openAuthModal();
+            else { switchCustomerTab('history'); loadHistory(); }
+        }
+
+        // --- MENU RENDERING (NEW SECTION LOGIC) ---
+        async function loadCustomerData() {
+            const res = await fetch(API + '/menu');
+            menus = await res.json();
+            
+            // 1. Render Category Chips
+            document.getElementById('category-list').innerHTML = categories.map((c, i) => 
+                `<div class="cat-chip ${i===0?'active':''}" id="chip-${c.replace(/\s/g,'')}" onclick="scrollToSection('${c}')">${c}</div>`
+            ).join('');
+
+            // 2. Render Menu Sections
+            renderMenuSections();
+        }
+
+        function renderMenuSections() {
+            const container = document.getElementById('menu-sections-container');
+            container.innerHTML = ''; // Clear
+
+            categories.forEach(cat => {
+                let items = [];
+                // Special Logic for "Rekomendasi": Take 3 random/first items
+                if (cat === 'Rekomendasi') {
+                    items = menus.slice(0, 4); // Ambil 4 item pertama sebagai contoh
+                } else {
+                    items = menus.filter(m => m.category === cat);
+                }
+
+                if (items.length > 0) {
+                    const sectionHtml = `
+                        <div id="sec-${cat.replace(/\s/g,'')}" class="menu-section">
+                            <div class="section-title">${cat}</div>
+                            <div class="menu-grid">
+                                ${items.map(m => createCardHtml(m)).join('')}
+                            </div>
+                        </div>
+                    `;
+                    container.innerHTML += sectionHtml;
+                }
+            });
+        }
+
+        function createCardHtml(m) {
+            const img = m.image ? `/uploads/${m.image}` : 'https://via.placeholder.com/300?text=No+Image';
+            return `
+            <div class="menu-card" onclick="openProductDetail(${m.id})">
+                ${m.isSoldOut ? '<div class="sold-out-overlay">HABIS</div>' : ''}
+                <img src="${img}" class="menu-img">
+                <div class="menu-info">
+                    <div class="menu-name">${m.name}</div>
+                    <div class="menu-price">Rp ${m.price.toLocaleString()}</div>
+                </div>
+            </div>`;
+        }
+
+        // --- SCROLL SPY & NAVIGATION ---
+        function scrollToSection(cat) {
+            const id = 'sec-' + cat.replace(/\s/g,'');
+            const el = document.getElementById(id);
+            if(el) {
+                // Offset untuk header sticky + category bar
+                const offset = 140; 
+                const bodyRect = document.body.getBoundingClientRect().top;
+                const elementRect = el.getBoundingClientRect().top;
+                const elementPosition = elementRect - bodyRect;
+                const offsetPosition = elementPosition - offset;
+
+                window.scrollTo({ top: offsetPosition, behavior: "smooth" });
+            }
+        }
+
+        function updateActiveCategoryOnScroll() {
+            // Logic untuk mendeteksi section mana yang sedang dilihat
+            let current = '';
+            categories.forEach(cat => {
+                const id = 'sec-' + cat.replace(/\s/g,'');
+                const section = document.getElementById(id);
+                if (section) {
+                    const sectionTop = section.offsetTop - 150; // Offset trigger
+                    if (window.scrollY >= sectionTop) {
+                        current = cat;
+                    }
+                }
+            });
+
+            // Update Chips
+            if (current) {
+                document.querySelectorAll('.cat-chip').forEach(chip => {
+                    chip.classList.remove('active');
+                    if(chip.id === 'chip-' + current.replace(/\s/g,'')) {
+                        chip.classList.add('active');
+                        // Scroll chip into view horizontally
+                        chip.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                    }
+                });
+            }
+        }
+
+        // --- PRODUCT & CART ---
+        function openProductDetail(id) {
+            const item = menus.find(m => m.id === id);
+            if(item.isSoldOut) return toast("Item Habis", 'error');
+            selectedItem = item; tempQty = 1;
+            document.getElementById('pm-img').src = item.image ? `/uploads/${item.image}` : 'https://via.placeholder.com/300';
+            document.getElementById('pm-name').innerText = item.name;
+            document.getElementById('pm-price').innerText = `Rp ${item.price.toLocaleString()}`;
+            document.getElementById('pm-desc').innerText = `Kategori: ${item.category || '-'}`;
+            document.getElementById('pm-qty').innerText = 1;
+            document.getElementById('pm-notes').value = '';
+            document.getElementById('product-modal').style.display = 'flex';
+        }
+        function updateQty(n) { tempQty += n; if(tempQty < 1) tempQty = 1; document.getElementById('pm-qty').innerText = tempQty; }
+        
+        function addToCartConfirm() {
+            if(!currentUser) { closeModal('product-modal'); openAuthModal(); return; }
+            const notes = document.getElementById('pm-notes').value;
+            const existing = cart.find(c => c.id === selectedItem.id && c.notes === notes);
+            if(existing) existing.qty += tempQty; else cart.push({...selectedItem, qty: tempQty, notes});
+            closeModal('product-modal'); updateFab(); toast("Masuk keranjang!");
+        }
+
+        function updateFab() {
+            const count = cart.reduce((a,b)=>a+b.qty, 0);
+            if(count > 0) {
+                document.getElementById('fab-cart').classList.remove('hidden');
+                document.getElementById('cart-count').innerText = count;
+                document.getElementById('cart-total').innerText = cart.reduce((a,b)=>a+(b.price*b.qty),0).toLocaleString();
+            } else document.getElementById('fab-cart').classList.add('hidden');
+        }
+
+        function openCartModal() {
+            const list = document.getElementById('cart-items');
+            list.innerHTML = cart.map((c,i) => `
+                <div style="display:flex; justify-content:space-between; margin-bottom:10px; border-bottom:1px solid #eee; padding-bottom:10px;">
+                    <div><b>${c.name}</b> <small>x${c.qty}</small><br><span style="color:#777; font-size:0.8rem">${c.notes}</span></div>
+                    <div style="text-align:right">
+                        <div>Rp ${(c.price*c.qty).toLocaleString()}</div>
+                        <span style="color:red; cursor:pointer; font-size:0.8rem;" onclick="removeFromCart(${i})">Hapus</span>
+                    </div>
+                </div>
+            `).join('');
+            document.getElementById('cm-total').innerText = document.getElementById('cart-total').innerText;
+            document.getElementById('cart-modal').style.display = 'flex';
+        }
+        function removeFromCart(i) { cart.splice(i, 1); if(cart.length === 0) closeModal('cart-modal'); else openCartModal(); updateFab(); }
+
+        // --- PAYMENT SIMULATION ---
+        let selectedPaymentMethod = '';
+
+        function openPaymentModal() {
+            const table = document.getElementById('checkout-table').value;
+            if(!table) return toast("Isi Nomor Meja!", 'error');
+            
+            closeModal('cart-modal');
+            // Reset Payment Modal
+            document.getElementById('pay-select-step').classList.remove('hidden');
+            document.getElementById('pay-qris-step').classList.add('hidden');
+            document.getElementById('payment-modal').style.display = 'flex';
+        }
+
+        function selectPayment(method) {
+            selectedPaymentMethod = method;
+            if(method === 'QRIS') {
+                document.getElementById('pay-select-step').classList.add('hidden');
+                document.getElementById('pay-qris-step').classList.remove('hidden');
+                // Simulate QR Scan Delay
+                setTimeout(() => {
+                    executeOrder();
+                }, 3000); // 3 seconds delay
+            } else {
+                // Kasir Langsung
+                executeOrder();
+            }
+        }
+
+        function cancelPayment() {
+            closeModal('payment-modal');
+            openCartModal(); // Back to cart
+        }
+
+        async function executeOrder() {
+            const table = document.getElementById('checkout-table').value;
+            const total = cart.reduce((a,b)=>a+(b.price*b.qty),0);
+            
+            try {
+                await fetch(API+'/orders', {
+                    method:'POST',
+                    headers:{'Content-Type':'application/json'},
+                    body: JSON.stringify({
+                        customerId: currentUser.id, customerName: currentUser.username,
+                        table, items: cart, total, paymentMethod: selectedPaymentMethod
+                    })
+                });
+                cart = []; updateFab(); 
+                closeModal('payment-modal');
+                toast("Pesanan Berhasil!");
+                handleHistoryClick();
+            } catch(e) { toast("Gagal memproses pesanan", 'error'); }
+        }
+
+        // --- HISTORY & ADMIN ---
+        async function loadHistory() {
+            const res = await fetch(`${API}/orders?customerId=${currentUser.id}`);
+            const orders = await res.json();
+            document.getElementById('customer-history-list').innerHTML = orders.reverse().map(o => `
+                <div style="background:white; padding:20px; border-radius:12px; margin-bottom:15px; box-shadow:var(--shadow);">
+                    <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+                        <strong>Order #${o.id.toString().slice(-4)}</strong>
+                        <span style="color:${o.status==='Selesai'?'green':'orange'}; font-weight:bold;">${o.status}</span>
+                    </div>
+                    <p style="color:#666; font-size:0.9rem;">Metode: ${o.paymentMethod || 'CASH'}</p>
+                    <p style="color:#666;">${o.items.map(i=>`${i.name} (${i.qty})`).join(', ')}</p>
+                    <div style="margin-top:10px; font-weight:700; color:var(--primary);">Rp ${o.total.toLocaleString()}</div>
+                </div>
+            `).join('');
+        }
+
+        function switchAdminTab(tab, el) {
+            document.querySelectorAll('.side-link').forEach(e=>e.classList.remove('active'));
+            if(el) el.classList.add('active');
+            document.getElementById('adm-tab-orders').classList.add('hidden');
+            document.getElementById('adm-tab-menu').classList.add('hidden');
+            document.getElementById(`adm-tab-${tab}`).classList.remove('hidden');
+            if(tab==='menu') loadAdminMenu();
+        }
+        async function loadAdminData() {
+            const res = await fetch(API+'/orders');
+            const orders = await res.json();
+            orders.sort((a,b) => a.status === 'Selesai' ? 1 : -1);
+            document.getElementById('admin-orders-list').innerHTML = orders.map(o => `
+                <div style="background:white; padding:15px; border-radius:8px; border-left:5px solid ${o.status==='Selesai'?'green':'orange'}; opacity:${o.status==='Selesai'?0.6:1}">
+                    <div style="display:flex; justify-content:space-between;"><strong>Meja ${o.table}</strong> <span>${o.customerName}</span></div>
+                    <small>Metode: ${o.paymentMethod || '-'}</small><br>
+                    <small>${o.items.map(i=>i.name).join(', ')}</small>
+                    ${o.status!=='Selesai' ? `<button class="btn btn-primary" style="width:100%; margin-top:10px;" onclick="updateStatus(${o.id})">Selesai</button>` : ''}
+                </div>
+            `).join('');
+        }
+        async function updateStatus(id) { await fetch(`${API}/orders/${id}/status`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({status:'Selesai'})}); loadAdminData(); }
+        async function loadAdminMenu() {
+            const res = await fetch(API+'/menu');
+            const ms = await res.json();
+            document.getElementById('admin-menu-table').innerHTML = ms.map(m => `
+                <tr>
+                    <td><img src="${m.image?'/uploads/'+m.image:'https://via.placeholder.com/50'}" style="width:40px;height:40px;object-fit:cover;border-radius:4px;"></td>
+                    <td>${m.name}</td><td>${m.price}</td><td>${m.category}</td>
+                    <td><button class="btn btn-outline" style="padding:2px 8px; font-size:0.7rem;" onclick="toggleStock(${m.id}, ${!m.isSoldOut})">${m.isSoldOut?'Sold':'Ready'}</button></td>
+                    <td><button class="btn btn-danger" style="padding:2px 8px;" onclick="deleteMenu(${m.id})">X</button></td>
+                </tr>
+            `).join('');
+        }
+        async function toggleStock(id, s) { await fetch(`${API}/menu/${id}/stock`, {method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({isSoldOut:s})}); loadAdminMenu(); }
+        async function deleteMenu(id) { if(confirm('Hapus?')) await fetch(`${API}/menu/${id}`, {method:'DELETE'}); loadAdminMenu(); }
+        function openMenuModal() { document.getElementById('menu-modal').style.display='flex'; }
+        async function submitMenu(e) {
+            e.preventDefault(); const fd = new FormData();
+            fd.append('image', document.getElementById('mm-file').files[0]);
+            fd.append('name', document.getElementById('mm-name').value);
+            fd.append('price', document.getElementById('mm-price').value);
+            fd.append('category', document.getElementById('mm-cat').value);
+            await fetch(API+'/menu', {method:'POST', body:fd});
+            closeModal('menu-modal'); toast('Menu Disimpan'); loadAdminMenu();
+        }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+        // --- RESERVATION LOGIC ---
+        function openReservationModal() {
+            // Auto-fill nama jika user sudah login
+            if(currentUser) {
+                document.getElementById('res-name').value = currentUser.username;
+            }
+            // Set minimal tanggal hari ini
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('res-date').setAttribute('min', today);
+            
+            document.getElementById('reservation-modal').style.display = 'flex';
+        }
+
+        function submitReservation(e) {
+            e.preventDefault();
+            
+            // 1. Ambil Data
+            const name = document.getElementById('res-name').value;
+            const date = document.getElementById('res-date').value;
+            const time = document.getElementById('res-time').value;
+            const pax = document.getElementById('res-pax').value;
+            const notes = document.getElementById('res-notes').value || '-';
+
+            // 2. Format Pesan WhatsApp
+            // Gunakan %0a untuk baris baru (Enter)
+            const message = `Halo Admin Warkop Maju Jaya,%0a%0aSaya ingin reservasi meja:%0a` +
+                            `Nama: *${name}*%0a` +
+                            `Tanggal: *${date}*%0a` +
+                            `Jam: *${time}*%0a` +
+                            `Jumlah: *${pax} Orang*%0a` +
+                            `Catatan: ${notes}%0a%0a` +
+                            `Mohon konfirmasinya. Terima kasih!`;
+
+            // 3. Nomor WA Admin (Ganti dengan nomor asli, format 62...)
+            const phoneNumber = "6281327544000"; 
+
+            // 4. Redirect ke WA
+            const url = `https://wa.me/${phoneNumber}?text=${message}`;
+            window.open(url, '_blank');
+
+            // 5. Tutup Modal
+            closeModal('reservation-modal');
+            toast("Mengarahkan ke WhatsApp...");
+        }
+    </script>
+</body>
+</html>
